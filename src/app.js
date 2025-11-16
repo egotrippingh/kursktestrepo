@@ -37,6 +37,7 @@ const allPlaces = [...museums, ...restaurants];
 // Map instance
 let map = null;
 let markers = [];
+let ymaps = null;
 
 // App State
 const appState = {
@@ -95,10 +96,40 @@ function initWelcomeScreen() {
 function startApp() {
     document.getElementById('bottomNav').style.display = 'flex';
     updateAllUI();
-    initMap();
     renderAchievements();
     renderOffers();
-    navigateTo('mapView');
+    navigateTo('dashboardView');
+    
+    // Setup dashboard buttons
+    document.getElementById('openMapBtn').addEventListener('click', () => {
+        if (!map) initMap();
+        navigateTo('mapView');
+        document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+        document.querySelector('[data-view="mapView"]').classList.add('active');
+    });
+    
+    document.getElementById('achievementsBtn').addEventListener('click', () => {
+        navigateTo('achievementsView');
+        document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+        document.querySelector('[data-view="achievementsView"]').classList.add('active');
+    });
+    
+    document.getElementById('offersBtn').addEventListener('click', () => {
+        navigateTo('offersView');
+        document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+        document.querySelector('[data-view="offersView"]').classList.add('active');
+    });
+    
+    // Setup back buttons
+    document.getElementById('mapBackBtn').addEventListener('click', () => {
+        navigateTo('dashboardView');
+        document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+        document.querySelector('[data-view="dashboardView"]').classList.add('active');
+    });
+    
+    document.getElementById('detailBackBtn').addEventListener('click', () => {
+        navigateTo('mapView');
+    });
 }
 
 // Navigation
@@ -125,23 +156,33 @@ function navigateTo(viewId) {
         renderStamps();
     }
     
-    // Invalidate map size when switching to map view
-    if (viewId === 'mapView' && map) {
-        setTimeout(() => {
-            map.invalidateSize();
-        }, 100);
+    if (viewId === 'dashboardView') {
+        updateDashboard();
+    }
+    
+    // Initialize map when first entering map view
+    if (viewId === 'mapView') {
+        if (!map) {
+            initMap();
+        } else {
+            setTimeout(() => {
+                if (map && map.container && map.container.fitToViewport) {
+                    map.container.fitToViewport();
+                }
+            }, 100);
+        }
     }
 }
 
 // Tabs
 function initTabs() {
-    const tabs = document.querySelectorAll('.tab');
+    const filterBtns = document.querySelectorAll('.filter-btn');
     
-    tabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-            tabs.forEach(t => t.classList.remove('active'));
-            tab.classList.add('active');
-            appState.currentFilter = tab.dataset.filter;
+    filterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            filterBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            appState.currentFilter = btn.dataset.filter;
             filterMapMarkers();
         });
     });
@@ -149,27 +190,40 @@ function initTabs() {
 
 // Initialize Map
 function initMap() {
-    if (map) {
-        map.remove();
+    if (window.ymaps) {
+        window.ymaps.ready(function() {
+            if (map) {
+                map.destroy();
+            }
+            
+            // Create map centered on Kursk
+            map = new window.ymaps.Map('mapContainer', {
+                center: [51.7381, 36.1927],
+                zoom: 13,
+                controls: ['zoomControl', 'fullscreenControl']
+            });
+            
+            // Add geolocation button
+            addGeolocationControl();
+            
+            // Add legend
+            addMapLegend();
+            
+            // Add markers for all places
+            addMapMarkers();
+        });
+    } else {
+        console.error('Yandex Maps API not loaded');
+        showNotification('Ошибка загрузки карты. Попробуйте позже.');
     }
-    
-    // Create map centered on Kursk
-    map = L.map('mapContainer').setView([51.7381, 36.1927], 13);
-    
-    // Add OpenStreetMap tiles
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors',
-        maxZoom: 18
-    }).addTo(map);
-    
-    // Add markers for all places
-    addMapMarkers();
 }
 
 // Add markers to map
 function addMapMarkers() {
+    if (!map) return;
+    
     // Clear existing markers
-    markers.forEach(marker => map.removeLayer(marker));
+    markers.forEach(marker => map.geoObjects.remove(marker));
     markers = [];
     
     const filter = appState.currentFilter;
@@ -184,47 +238,51 @@ function addMapMarkers() {
     placesToShow.forEach((place, index) => {
         const isVisited = appState.user.visits.some(v => v.id === place.id);
         
-        // Create custom icon
-        const iconHtml = isVisited ? 
-            `<div class="custom-marker" style="filter: hue-rotate(90deg);">${place.icon}</div>` : 
-            `<div class="custom-marker">${place.icon}</div>`;
+        // Determine icon color based on type and status
+        let iconColor = '#9B59B6'; // Purple for museums
+        if (place.type !== 'museum') {
+            iconColor = '#F39C12'; // Orange for restaurants
+        }
+        if (isVisited) {
+            iconColor = '#27AE60'; // Green for visited
+        }
         
-        const customIcon = L.divIcon({
-            html: iconHtml,
-            className: '',
-            iconSize: [40, 40],
-            iconAnchor: [20, 20],
-            popupAnchor: [0, -20]
-        });
+        // Create placemark
+        const placemark = new window.ymaps.Placemark(
+            [place.latitude, place.longitude],
+            {
+                balloonContent: createPopupContent(place, isVisited),
+                iconContent: place.icon,
+                hintContent: place.name
+            },
+            {
+                preset: 'islands#icon',
+                iconColor: iconColor
+            }
+        );
         
-        // Create marker
-        const marker = L.marker([place.latitude, place.longitude], {
-            icon: customIcon
-        }).addTo(map);
-        
-        // Create popup content
-        const popupContent = createPopupContent(place, isVisited);
-        
-        // Bind popup
-        marker.bindPopup(popupContent, {
-            maxWidth: 300,
-            className: 'custom-popup'
-        });
-        
-        // Add click handler for visit button
-        marker.on('popupopen', () => {
+        // Add click handlers when balloon opens
+        placemark.events.add('balloonopen', function() {
+            const detailBtn = document.getElementById(`detail-btn-${place.id}`);
+            if (detailBtn) {
+                detailBtn.addEventListener('click', () => {
+                    placemark.balloon.close();
+                    showPlaceDetail(place);
+                });
+            }
+            
             const visitBtn = document.getElementById(`visit-btn-${place.id}`);
             if (visitBtn) {
                 visitBtn.addEventListener('click', () => {
                     visitPlace(place);
-                    marker.closePopup();
-                    // Update markers
+                    placemark.balloon.close();
                     addMapMarkers();
                 });
             }
         });
         
-        markers.push(marker);
+        map.geoObjects.add(placemark);
+        markers.push(placemark);
     });
 }
 
@@ -234,7 +292,9 @@ function createPopupContent(place, isVisited) {
         '<div class="map-popup-status visited">✓ Посещено</div>' : 
         '<div class="map-popup-status not-visited">Не посещено</div>';
     
-    const buttonHtml = isVisited ? 
+    const detailBtnHtml = `<button class="map-popup-button" id="detail-btn-${place.id}" style="margin-bottom: 8px;">Подробнее</button>`;
+    
+    const visitBtnHtml = isVisited ? 
         '<button class="map-popup-button" disabled>Уже посещено</button>' : 
         `<button class="map-popup-button" id="visit-btn-${place.id}">Отметить посещение</button>`;
     
@@ -247,10 +307,11 @@ function createPopupContent(place, isVisited) {
                     <div class="map-popup-address">📍 ${place.address}</div>
                 </div>
             </div>
-            <div class="map-popup-description">${place.description}</div>
+            <div class="map-popup-description">${place.description.substring(0, 100)}...</div>
             <div class="map-popup-offer">🎁 ${place.offer}</div>
             ${statusHtml}
-            ${buttonHtml}
+            ${detailBtnHtml}
+            ${visitBtnHtml}
         </div>
     `;
 }
@@ -284,30 +345,59 @@ function initModal() {
     });
 }
 
+function showPlaceDetail(place) {
+    appState.selectedPlace = place;
+    
+    document.getElementById('detailIcon').textContent = place.icon;
+    document.getElementById('detailType').textContent = place.type === 'museum' ? 'Музей' : 'Гастроточка';
+    document.getElementById('detailName').textContent = place.name;
+    document.getElementById('detailAddress').textContent = '📍 ' + place.address;
+    
+    // Create rating stars
+    const rating = place.rating;
+    const fullStars = Math.floor(rating);
+    const stars = '⭐'.repeat(fullStars) + (rating % 1 >= 0.5 ? '⭐' : '');
+    document.getElementById('detailRating').textContent = stars + ' ' + rating;
+    
+    document.getElementById('detailDescription').textContent = place.description;
+    document.getElementById('detailOffer').textContent = place.offer;
+    
+    const isVisited = appState.user.visits.some(v => v.id === place.id);
+    const visitBtn = document.getElementById('detailVisitBtn');
+    const visitBtnText = document.getElementById('detailVisitBtnText');
+    
+    if (isVisited) {
+        visitBtnText.textContent = '✓ Посещено';
+        visitBtn.disabled = true;
+        visitBtn.style.opacity = '0.6';
+    } else {
+        visitBtnText.textContent = 'Отметить посещение';
+        visitBtn.disabled = false;
+        visitBtn.style.opacity = '1';
+        
+        visitBtn.onclick = () => {
+            visitPlace(place);
+            visitBtnText.textContent = '✓ Посещено';
+            visitBtn.disabled = true;
+            visitBtn.style.opacity = '0.6';
+        };
+    }
+    
+    // Update hero background based on type
+    const detailHero = document.querySelector('.detail-hero');
+    if (place.type === 'museum') {
+        detailHero.style.background = 'linear-gradient(135deg, #9B59B6 0%, #8E44AD 100%)';
+    } else {
+        detailHero.style.background = 'linear-gradient(135deg, #F39C12 0%, #E67E22 100%)';
+    }
+    
+    navigateTo('placeDetailView');
+}
+
 function showPlaceModal(placeId) {
     const place = allPlaces.find(p => p.id === placeId);
     if (!place) return;
-    
-    appState.selectedPlace = place;
-    
-    document.getElementById('modalIcon').textContent = place.icon;
-    document.getElementById('modalName').textContent = place.name;
-    document.getElementById('modalAddress').textContent = '📍 ' + place.address;
-    document.getElementById('modalDescription').textContent = place.description;
-    document.getElementById('modalOffer').textContent = place.offer;
-    
-    const visitButton = document.getElementById('modalVisit');
-    const isVisited = appState.user.visits.some(v => v.id === place.id);
-    
-    if (isVisited) {
-        visitButton.textContent = 'Уже посещено ✅';
-        visitButton.disabled = true;
-    } else {
-        visitButton.textContent = 'Отметить посещение';
-        visitButton.disabled = false;
-    }
-    
-    document.getElementById('placeModal').classList.add('active');
+    showPlaceDetail(place);
 }
 
 // Visit Place
@@ -403,6 +493,34 @@ function updateLevel() {
     appState.user.level = Math.min(newLevel, 10);
 }
 
+// Update Dashboard
+function updateDashboard() {
+    const { name, avatar, level } = appState.user;
+    const totalVisits = appState.user.visits.length;
+    const museumVisits = appState.user.visits.filter(v => v.type === 'museum').length;
+    const restaurantVisits = totalVisits - museumVisits;
+    
+    // Update dashboard header
+    document.getElementById('dashboardAvatar').textContent = avatar;
+    document.getElementById('dashboardName').textContent = name;
+    document.getElementById('dashboardLevel').textContent = `Ур. ${level}`;
+    
+    // Update circular progress
+    const progressPercent = (totalVisits / 16) * 100;
+    const circumference = 2 * Math.PI * 52;
+    const offset = circumference - (progressPercent / 100) * circumference;
+    
+    const progressCircle = document.getElementById('progressCircle');
+    progressCircle.style.strokeDasharray = `${circumference} ${circumference}`;
+    progressCircle.style.strokeDashoffset = offset;
+    
+    document.getElementById('progressText').textContent = `${totalVisits}/16`;
+    
+    // Update stats
+    document.getElementById('museumCount').textContent = `${museumVisits}/6`;
+    document.getElementById('restaurantCount').textContent = `${restaurantVisits}/10`;
+}
+
 // Update UI
 function updateAllUI() {
     const { name, avatar, level, experience } = appState.user;
@@ -422,19 +540,12 @@ function updateAllUI() {
     }
     
     currentLevelXP = experience - totalXPForPreviousLevels;
-    const progress = Math.min((currentLevelXP / requiredXP) * 100, 100);
-    
-    // Header
-    document.getElementById('headerAvatar').textContent = avatar;
-    document.getElementById('headerName').textContent = name;
-    document.getElementById('headerLevel').textContent = `Уровень ${level}`;
-    document.getElementById('headerProgress').style.width = `${progress}%`;
     
     // Passport
     document.getElementById('passportAvatar').textContent = avatar;
     document.getElementById('passportName').textContent = name;
     document.getElementById('passportLevel').textContent = `Уровень ${level} • ${currentLevelXP}/${requiredXP} опыта`;
-    document.getElementById('passportProgress').style.width = `${progress}%`;
+    document.getElementById('passportProgress').style.width = `${(currentLevelXP / requiredXP) * 100}%`;
     document.getElementById('totalVisits').textContent = appState.user.visits.length;
     
     // Profile
@@ -444,6 +555,9 @@ function updateAllUI() {
     document.getElementById('profileVisits').textContent = appState.user.visits.length;
     document.getElementById('profileLevel2').textContent = level;
     document.getElementById('profileAchievements').textContent = appState.user.unlockedAchievements.length;
+    
+    // Dashboard
+    updateDashboard();
 }
 
 // Render Stamps
@@ -531,6 +645,73 @@ function showNotification(message) {
     }, 3000);
 }
 
+// Add Geolocation Control
+function addGeolocationControl() {
+    const mapContainer = document.getElementById('mapContainer');
+    const geoBtn = document.createElement('button');
+    geoBtn.className = 'map-control-btn geolocation-btn';
+    geoBtn.innerHTML = '📍';
+    geoBtn.title = 'Моё местоположение';
+    
+    geoBtn.addEventListener('click', () => {
+        if (navigator.geolocation) {
+            geoBtn.innerHTML = '⏳';
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const coords = [position.coords.latitude, position.coords.longitude];
+                    map.setCenter(coords, 15, {
+                        duration: 500
+                    });
+                    
+                    // Add temporary marker
+                    const myLocationPlacemark = new window.ymaps.Placemark(
+                        coords,
+                        {
+                            iconContent: '📍',
+                            hintContent: 'Вы здесь'
+                        },
+                        {
+                            preset: 'islands#blueIcon'
+                        }
+                    );
+                    
+                    map.geoObjects.add(myLocationPlacemark);
+                    
+                    setTimeout(() => {
+                        map.geoObjects.remove(myLocationPlacemark);
+                    }, 3000);
+                    
+                    geoBtn.innerHTML = '📍';
+                    showNotification('Местоположение определено');
+                },
+                (error) => {
+                    geoBtn.innerHTML = '📍';
+                    showNotification('Не удалось определить местоположение');
+                }
+            );
+        } else {
+            showNotification('Геолокация не поддерживается');
+        }
+    });
+    
+    mapContainer.appendChild(geoBtn);
+}
+
+// Add Map Legend
+function addMapLegend() {
+    const mapContainer = document.getElementById('mapContainer');
+    const legend = document.createElement('div');
+    legend.className = 'map-legend';
+    legend.innerHTML = `
+        <div style="font-weight: 600; margin-bottom: 8px;">Легенда:</div>
+        <div class="legend-item"><span style="color: #9B59B6; font-size: 16px;">●</span> Музеи</div>
+        <div class="legend-item"><span style="color: #F39C12; font-size: 16px;">●</span> Рестораны</div>
+        <div class="legend-item"><span style="color: #27AE60; font-size: 16px;">●</span> Посещено</div>
+    `;
+    
+    mapContainer.appendChild(legend);
+}
+
 // Reset Profile
 document.getElementById('resetButton').addEventListener('click', () => {
     if (confirm('Вы уверены, что хотите начать заново? Весь прогресс будет потерян.')) {
@@ -544,9 +725,11 @@ document.getElementById('resetButton').addEventListener('click', () => {
         };
         
         updateAllUI();
-        renderPlaces();
         renderStamps();
         renderAchievements();
+        if (map) {
+            addMapMarkers();
+        }
         showNotification('Прогресс сброшен. Начните путешествие заново!');
     }
 });
