@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Курский путешественник</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        :root {
+            --color-white: rgba(255, 255, 255, 1);
+            --color-black: rgba(0, 0, 0, 1);
+            --color-cream-50: rgba(252, 252, 249, 1);
+            --color-cream-100: rgba(255, 255, 253, 1);
+            --color-gray-200: rgba(245, 245, 245, 1);
+            --color-gray-300: rgba(167, 169, 169, 1);
+            --color-gray-400: rgba(119, 124, 124, 1);
+            --color-slate-500: rgba(98, 108, 113, 1);
+            --color-brown-600: rgba(94, 82, 64, 1);
+            --color-charcoal-700: rgba(31, 33, 33, 1);
+            --color-charcoal-800: rgba(38, 40, 40, 1);
+            --color-slate-900: rgba(19, 52, 59, 1);
+            --color-teal-300: rgba(50, 184, 198, 1);
+            --color-teal-400: rgba(45, 166, 178, 1);
+            --color-teal-500: rgba(33, 128, 141, 1);
+            --color-teal-600: rgba(29, 116, 128, 1);
+            --color-teal-700: rgba(26, 104, 115, 1);
+            --color-teal-800: rgba(41, 150, 161, 1);
+            --color-red-400: rgba(255, 84, 89, 1);
+            --color-red-500: rgba(192, 21, 47, 1);
+            --color-orange-400: rgba(230, 129, 97, 1);
+            --color-orange-500: rgba(168, 75, 47, 1);
+            --color-brown-600-rgb: 94, 82, 64;
+            --color-teal-500-rgb: 33, 128, 141;
+            --color-slate-900-rgb: 19, 52, 59;
+            --color-slate-500-rgb: 98, 108, 113;
+            --color-red-500-rgb: 192, 21, 47;
+            --color-red-400-rgb: 255, 84, 89;
+            --color-orange-500-rgb: 168, 75, 47;
+            --color-orange-400-rgb: 230, 129, 97;
+            --color-bg-1: rgba(59, 130, 246, 0.08);
+            --color-bg-2: rgba(245, 158, 11, 0.08);
+            --color-bg-3: rgba(34, 197, 94, 0.08);
+            --color-bg-4: rgba(239, 68, 68, 0.08);
+            --color-bg-5: rgba(147, 51, 234, 0.08);
+            --color-bg-6: rgba(249, 115, 22, 0.08);
+            --color-bg-7: rgba(236, 72, 153, 0.08);
+            --color-bg-8: rgba(6, 182, 212, 0.08);
+            --color-background: var(--color-cream-50);
+            --color-surface: var(--color-cream-100);
+            --color-text: var(--color-slate-900);
+            --color-text-secondary: var(--color-slate-500);
+            --color-primary: var(--color-teal-500);
+            --color-primary-hover: var(--color-teal-600);
+            --color-primary-active: var(--color-teal-700);
+            --color-secondary: rgba(var(--color-brown-600-rgb), 0.12);
+            --color-secondary-hover: rgba(var(--color-brown-600-rgb), 0.2);
+            --color-secondary-active: rgba(var(--color-brown-600-rgb), 0.25);
+            --color-border: rgba(var(--color-brown-600-rgb), 0.2);
+            --color-btn-primary-text: var(--color-cream-50);
+            --color-card-border: rgba(var(--color-brown-600-rgb), 0.12);
+            --color-card-border-inner: rgba(var(--color-brown-600-rgb), 0.12);
+            --color-error: var(--color-red-500);
+            --color-success: var(--color-teal-500);
+            --color-warning: var(--color-orange-500);
+            --color-info: var(--color-slate-500);
+            --color-focus-ring: rgba(var(--color-teal-500-rgb), 0.4);
+            --color-select-caret: rgba(var(--color-slate-900-rgb), 0.8);
+            --focus-ring: 0 0 0 3px var(--color-focus-ring);
+            --focus-outline: 2px solid var(--color-primary);
+            --font-family-base: "FKGroteskNeue", "Geist", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-size-xs: 11px;
+            --font-size-sm: 12px;
+            --font-size-base: 14px;
+            --font-size-md: 14px;
+            --font-size-lg: 16px;
+            --font-size-xl: 18px;
+            --font-size-2xl: 20px;
+            --font-size-3xl: 24px;
+            --font-size-4xl: 30px;
+            --font-weight-normal: 400;
+            --font-weight-medium: 500;
+            --font-weight-semibold: 550;
+            --font-weight-bold: 600;
+            --line-height-tight: 1.2;
+            --line-height-normal: 1.5;
+            --space-4: 4px;
+            --space-8: 8px;
+            --space-12: 12px;
+            --space-16: 16px;
+            --space-20: 20px;
+            --space-24: 24px;
+            --space-32: 32px;
+            --radius-sm: 6px;
+            --radius-base: 8px;
+            --radius-md: 10px;
+            --radius-lg: 12px;
+            --radius-full: 9999px;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.04), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.04), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+            --duration-fast: 150ms;
+            --duration-normal: 250ms;
+            --ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --color-gray-400-rgb: 119, 124, 124;
+                --color-teal-300-rgb: 50, 184, 198;
+                --color-gray-300-rgb: 167, 169, 169;
+                --color-gray-200-rgb: 245, 245, 245;
+                --color-background: var(--color-charcoal-700);
+                --color-surface: var(--color-charcoal-800);
+                --color-text: var(--color-gray-200);
+                --color-text-secondary: rgba(var(--color-gray-300-rgb), 0.7);
+                --color-primary: var(--color-teal-300);
+                --color-primary-hover: var(--color-teal-400);
+                --color-primary-active: var(--color-teal-800);
+                --color-secondary: rgba(var(--color-gray-400-rgb), 0.15);
+                --color-secondary-hover: rgba(var(--color-gray-400-rgb), 0.25);
+                --color-border: rgba(var(--color-gray-400-rgb), 0.3);
+                --color-btn-primary-text: var(--color-slate-900);
+                --color-card-border: rgba(var(--color-gray-400-rgb), 0.2);
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-family-base);
+            background-color: var(--color-background);
+            color: var(--color-text);
+            line-height: var(--line-height-normal);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .app-container {
+            max-width: 500px;
+            margin: 0 auto;
+            background-color: var(--color-surface);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .view {
+            display: none;
+            flex: 1;
+            padding-bottom: 80px;
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        /* Welcome Screen */
+        .welcome-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: var(--space-32);
+            min-height: 100vh;
+            text-align: center;
+            background: linear-gradient(135deg, var(--color-bg-3) 0%, var(--color-bg-2) 100%);
+        }
+
+        .logo {
+            font-size: 64px;
+            margin-bottom: var(--space-16);
+        }
+
+        .welcome-screen h1 {
+            font-size: var(--font-size-3xl);
+            margin-bottom: var(--space-16);
+            color: var(--color-text);
+        }
+
+        .welcome-screen p {
+            font-size: var(--font-size-lg);
+            color: var(--color-text-secondary);
+            margin-bottom: var(--space-32);
+        }
+
+        .profile-setup {
+            width: 100%;
+            max-width: 350px;
+        }
+
+        .profile-setup input {
+            width: 100%;
+            padding: var(--space-12);
+            font-size: var(--font-size-lg);
+            border: 2px solid var(--color-border);
+            border-radius: var(--radius-base);
+            margin-bottom: var(--space-16);
+            background: var(--color-surface);
+            color: var(--color-text);
+        }
+
+        .avatar-selection {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: var(--space-12);
+            margin-bottom: var(--space-24);
+        }
+
+        .avatar-option {
+            font-size: 36px;
+            padding: var(--space-12);
+            border: 3px solid transparent;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all var(--duration-normal) var(--ease-standard);
+            background: var(--color-surface);
+        }
+
+        .avatar-option:hover {
+            transform: scale(1.1);
+        }
+
+        .avatar-option.selected {
+            border-color: var(--color-primary);
+            background: var(--color-bg-3);
+        }
+
+        .btn {
+            width: 100%;
+            padding: var(--space-16);
+            font-size: var(--font-size-lg);
+            font-weight: var(--font-weight-semibold);
+            border: none;
+            border-radius: var(--radius-base);
+            cursor: pointer;
+            transition: all var(--duration-normal) var(--ease-standard);
+            background: var(--color-primary);
+            color: var(--color-btn-primary-text);
+        }
+
+        .btn:hover {
+            background: var(--color-primary-hover);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Header */
+        .header {
+            padding: var(--space-16);
+            background: var(--color-surface);
+            border-bottom: 1px solid var(--color-border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-user {
+            display: flex;
+            align-items: center;
+            gap: var(--space-12);
+            margin-bottom: var(--space-12);
+        }
+
+        .user-avatar {
+            font-size: 32px;
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--color-bg-3);
+            border-radius: var(--radius-full);
+        }
+
+        .user-info h2 {
+            font-size: var(--font-size-xl);
+            color: var(--color-text);
+        }
+
+        .user-level {
+            font-size: var(--font-size-sm);
+            color: var(--color-text-secondary);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--color-secondary);
+            border-radius: var(--radius-full);
+            overflow: hidden;
+            margin-top: var(--space-8);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--color-primary);
+            transition: width var(--duration-normal) var(--ease-standard);
+        }
+
+        /* Tab Navigation */
+        .tabs {
+            display: flex;
+            gap: var(--space-8);
+            padding: var(--space-16);
+            border-bottom: 1px solid var(--color-border);
+            background: var(--color-surface);
+        }
+
+        .tab {
+            flex: 1;
+            padding: var(--space-12);
+            border: none;
+            border-radius: var(--radius-base);
+            background: var(--color-secondary);
+            color: var(--color-text);
+            font-size: var(--font-size-base);
+            font-weight: var(--font-weight-medium);
+            cursor: pointer;
+            transition: all var(--duration-normal) var(--ease-standard);
+        }
+
+        .tab.active {
+            background: var(--color-primary);
+            color: var(--color-btn-primary-text);
+        }
+
+        /* Places List */
+        .places-list {
+            padding: var(--space-16);
+        }
+
+        .place-card {
+            background: var(--color-surface);
+            border: 1px solid var(--color-card-border);
+            border-radius: var(--radius-lg);
+            padding: var(--space-16);
+            margin-bottom: var(--space-16);
+            cursor: pointer;
+            transition: all var(--duration-normal) var(--ease-standard);
+        }
+
+        .place-card:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        .place-card-header {
+            display: flex;
+            align-items: flex-start;
+            gap: var(--space-12);
+            margin-bottom: var(--space-12);
+        }
+
+        .place-icon {
+            font-size: 32px;
+        }
+
+        .place-info {
+            flex: 1;
+        }
+
+        .place-name {
+            font-size: var(--font-size-lg);
+            font-weight: var(--font-weight-semibold);
+            color: var(--color-text);
+            margin-bottom: var(--space-4);
+        }
+
+        .place-address {
+            font-size: var(--font-size-sm);
+            color: var(--color-text-secondary);
+        }
+
+        .place-status {
+            font-size: 24px;
+        }
+
+        .place-description {
+            font-size: var(--font-size-sm);
+            color: var(--color-text);
+            line-height: 1.4;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: var(--space-16);
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--color-surface);
+            border-radius: var(--radius-lg);
+            padding: var(--space-24);
+            max-width: 450px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: flex-start;
+            gap: var(--space-16);
+            margin-bottom: var(--space-20);
+        }
+
+        .modal-icon {
+            font-size: 48px;
+        }
+
+        .modal-title {
+            flex: 1;
+        }
+
+        .modal-title h3 {
+            font-size: var(--font-size-2xl);
+            margin-bottom: var(--space-8);
+        }
+
+        .modal-address {
+            font-size: var(--font-size-sm);
+            color: var(--color-text-secondary);
+        }
+
+        .modal-description {
+            margin-bottom: var(--space-20);
+            line-height: 1.5;
+        }
+
+        .modal-offer {
+            background: var(--color-bg-2);
+            padding: var(--space-16);
+            border-radius: var(--radius-base);
+            margin-bottom: var(--space-20);
+            border-left: 4px solid var(--color-primary);
+        }
+
+        .modal-offer-title {
+            font-weight: var(--font-weight-semibold);
+            margin-bottom: var(--space-8);
+            color: var(--color-text);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: var(--space-12);
+        }
+
+        .btn-secondary {
+            background: var(--color-secondary);
+            color: var(--color-text);
+        }
+
+        .btn-secondary:hover {
+            background: var(--color-secondary-hover);
+        }
+
+        /* Passport View */
+        .passport-content {
+            padding: var(--space-16);
+        }
+
+        .passport-header {
+            text-align: center;
+            padding: var(--space-24);
+            background: var(--color-bg-3);
+            border-radius: var(--radius-lg);
+            margin-bottom: var(--space-24);
+        }
+
+        .passport-avatar {
+            font-size: 64px;
+            margin-bottom: var(--space-16);
+        }
+
+        .passport-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--space-16);
+            margin-bottom: var(--space-24);
+        }
+
+        .stat-card {
+            background: var(--color-surface);
+            padding: var(--space-16);
+            border-radius: var(--radius-base);
+            border: 1px solid var(--color-card-border);
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: var(--font-size-3xl);
+            font-weight: var(--font-weight-bold);
+            color: var(--color-primary);
+            display: block;
+        }
+
+        .stat-label {
+            font-size: var(--font-size-sm);
+            color: var(--color-text-secondary);
+            margin-top: var(--space-4);
+        }
+
+        .visits-section h3 {
+            font-size: var(--font-size-xl);
+            margin-bottom: var(--space-16);
+        }
+
+        .stamp-card {
+            background: var(--color-surface);
+            border: 2px dashed var(--color-primary);
+            border-radius: var(--radius-base);
+            padding: var(--space-16);
+            margin-bottom: var(--space-12);
+            display: flex;
+            align-items: center;
+            gap: var(--space-12);
+        }
+
+        .stamp-icon {
+            font-size: 32px;
+        }
+
+        .stamp-info {
+            flex: 1;
+        }
+
+        .stamp-name {
+            font-weight: var(--font-weight-semibold);
+            margin-bottom: var(--space-4);
+        }
+
+        .stamp-date {
+            font-size: var(--font-size-sm);
+            color: var(--color-text-secondary);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: var(--space-32);
+            color: var(--color-text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: var(--space-16);
+        }
+
+        /* Achievements View */
+        .achievements-content {
+            padding: var(--space-16);
+        }
+
+        .achievements-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--space-16);
+        }
+
+        .achievement-card {
+            background: var(--color-surface);
+            border: 1px solid var(--color-card-border);
+            border-radius: var(--radius-lg);
+            padding: var(--space-16);
+            text-align: center;
+            transition: all var(--duration-normal) var(--ease-standard);
+        }
+
+        .achievement-card.unlocked {
+            border-color: var(--color-primary);
+            background: var(--color-bg-3);
+        }
+
+        .achievement-card.locked {
+            opacity: 0.5;
+        }
+
+        .achievement-icon {
+            font-size: 48px;
+            margin-bottom: var(--space-12);
+            display: block;
+        }
+
+        .achievement-name {
+            font-weight: var(--font-weight-semibold);
+            margin-bottom: var(--space-8);
+            font-size: var(--font-size-base);
+        }
+
+        .achievement-desc {
+            font-size: var(--font-size-sm);
+            color: var(--color-text-secondary);
+            margin-bottom: var(--space-8);
+        }
+
+        .achievement-progress {
+            font-size: var(--font-size-xs);
+            color: var(--color-primary);
+            font-weight: var(--font-weight-medium);
+        }
+
+        .achievement-reward {
+            font-size: var(--font-size-xs);
+            color: var(--color-warning);
+            margin-top: var(--space-4);
+        }
+
+        /* Offers View */
+        .offers-content {
+            padding: var(--space-16);
+        }
+
+        .offer-card {
+            background: var(--color-surface);
+            border: 1px solid var(--color-card-border);
+            border-radius: var(--radius-lg);
+            padding: var(--space-20);
+            margin-bottom: var(--space-16);
+        }
+
+        .offer-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: var(--space-12);
+        }
+
+        .offer-name {
+            font-size: var(--font-size-xl);
+            font-weight: var(--font-weight-semibold);
+        }
+
+        .qr-icon {
+            font-size: 32px;
+        }
+
+        .offer-text {
+            font-size: var(--font-size-base);
+            margin-bottom: var(--space-12);
+            color: var(--color-text);
+        }
+
+        .offer-code {
+            background: var(--color-bg-2);
+            padding: var(--space-8) var(--space-12);
+            border-radius: var(--radius-base);
+            font-family: monospace;
+            font-size: var(--font-size-sm);
+            display: inline-block;
+            font-weight: var(--font-weight-semibold);
+        }
+
+        /* Profile View */
+        .profile-content {
+            padding: var(--space-16);
+        }
+
+        .profile-card {
+            background: var(--color-surface);
+            border: 1px solid var(--color-card-border);
+            border-radius: var(--radius-lg);
+            padding: var(--space-24);
+            margin-bottom: var(--space-16);
+            text-align: center;
+        }
+
+        .profile-avatar-large {
+            font-size: 80px;
+            margin-bottom: var(--space-16);
+        }
+
+        .profile-name {
+            font-size: var(--font-size-2xl);
+            font-weight: var(--font-weight-semibold);
+            margin-bottom: var(--space-8);
+        }
+
+        .profile-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: var(--space-12);
+            margin-bottom: var(--space-16);
+        }
+
+        .btn-danger {
+            background: var(--color-error);
+            color: var(--color-white);
+        }
+
+        .btn-danger:hover {
+            background: var(--color-red-500);
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--color-surface);
+            border-top: 1px solid var(--color-border);
+            display: flex;
+            justify-content: space-around;
+            padding: var(--space-8) 0;
+            z-index: 100;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: var(--space-8);
+            cursor: pointer;
+            transition: all var(--duration-normal) var(--ease-standard);
+            color: var(--color-text-secondary);
+            border: none;
+            background: none;
+            flex: 1;
+        }
+
+        .nav-item.active {
+            color: var(--color-primary);
+        }
+
+        .nav-icon {
+            font-size: 24px;
+            margin-bottom: var(--space-4);
+        }
+
+        .nav-label {
+            font-size: var(--font-size-xs);
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: var(--space-16);
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: var(--color-primary);
+            color: var(--color-btn-primary-text);
+            padding: var(--space-16) var(--space-24);
+            border-radius: var(--radius-base);
+            box-shadow: var(--shadow-lg);
+            z-index: 2000;
+            transition: transform var(--duration-normal) var(--ease-standard);
+            max-width: 90%;
+            text-align: center;
+        }
+
+        .notification.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Map Styles */
+        #mapContainer {
+            z-index: 1;
+        }
+
+        .leaflet-popup-content-wrapper {
+            border-radius: var(--radius-base);
+            padding: 0;
+        }
+
+        .leaflet-popup-content {
+            margin: 0;
+            min-width: 250px;
+        }
+
+        .map-popup {
+            padding: var(--space-16);
+        }
+
+        .map-popup-header {
+            display: flex;
+            align-items: center;
+            gap: var(--space-12);
+            margin-bottom: var(--space-12);
+        }
+
+        .map-popup-icon {
+            font-size: 32px;
+        }
+
+        .map-popup-title {
+            flex: 1;
+        }
+
+        .map-popup-name {
+            font-size: var(--font-size-lg);
+            font-weight: var(--font-weight-semibold);
+            color: var(--color-text);
+            margin-bottom: var(--space-4);
+        }
+
+        .map-popup-address {
+            font-size: var(--font-size-sm);
+            color: var(--color-text-secondary);
+        }
+
+        .map-popup-description {
+            font-size: var(--font-size-sm);
+            color: var(--color-text);
+            margin-bottom: var(--space-12);
+            line-height: 1.4;
+        }
+
+        .map-popup-offer {
+            background: var(--color-bg-2);
+            padding: var(--space-12);
+            border-radius: var(--radius-sm);
+            font-size: var(--font-size-sm);
+            margin-bottom: var(--space-12);
+            border-left: 3px solid var(--color-primary);
+        }
+
+        .map-popup-status {
+            display: flex;
+            align-items: center;
+            gap: var(--space-8);
+            margin-bottom: var(--space-12);
+            font-size: var(--font-size-sm);
+            font-weight: var(--font-weight-medium);
+        }
+
+        .map-popup-status.visited {
+            color: var(--color-success);
+        }
+
+        .map-popup-status.not-visited {
+            color: var(--color-text-secondary);
+        }
+
+        .map-popup-button {
+            width: 100%;
+            padding: var(--space-12);
+            background: var(--color-primary);
+            color: var(--color-btn-primary-text);
+            border: none;
+            border-radius: var(--radius-base);
+            font-size: var(--font-size-base);
+            font-weight: var(--font-weight-semibold);
+            cursor: pointer;
+            transition: all var(--duration-normal) var(--ease-standard);
+        }
+
+        .map-popup-button:hover {
+            background: var(--color-primary-hover);
+        }
+
+        .map-popup-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .custom-marker {
+            background: transparent;
+            border: none;
+            font-size: 32px;
+            line-height: 1;
+            text-align: center;
+            cursor: pointer;
+            transition: transform var(--duration-fast) var(--ease-standard);
+        }
+
+        .custom-marker:hover {
+            transform: scale(1.2);
+        }
+
+        .leaflet-marker-icon {
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+        }
+
+        @media (max-width: 500px) {
+            .app-container {
+                max-width: 100%;
+            }
+            
+            #mapContainer {
+                height: 400px;
+            }
+            
+            .map-popup {
+                padding: var(--space-12);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Welcome Screen -->
+        <div id="welcomeView" class="view active">
+            <div class="welcome-screen">
+                <div class="logo">🗺️</div>
+                <h1>Курский путешественник</h1>
+                <p>Открой для себя историю и вкусы Курска!</p>
+                <div class="profile-setup">
+                    <input type="text" id="userName" placeholder="Введите ваше имя" maxlength="20">
+                    <div class="avatar-selection" id="avatarSelection">
+                        <div class="avatar-option" data-avatar="🧑">🧑</div>
+                        <div class="avatar-option" data-avatar="👨">👨</div>
+                        <div class="avatar-option" data-avatar="👩">👩</div>
+                        <div class="avatar-option" data-avatar="🧒">🧒</div>
+                        <div class="avatar-option" data-avatar="👦">👦</div>
+                        <div class="avatar-option" data-avatar="👧">👧</div>
+                        <div class="avatar-option" data-avatar="🧑‍🎓">🧑‍🎓</div>
+                        <div class="avatar-option" data-avatar="👨‍🎓">👨‍🎓</div>
+                    </div>
+                    <button class="btn" id="startButton" disabled>Начать путешествие</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Map View -->
+        <div id="mapView" class="view">
+            <div class="header">
+                <div class="header-user">
+                    <div class="user-avatar" id="headerAvatar">🧑</div>
+                    <div class="user-info">
+                        <h2 id="headerName">Путешественник</h2>
+                        <div class="user-level" id="headerLevel">Уровень 1</div>
+                    </div>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="headerProgress" style="width: 0%"></div>
+                </div>
+            </div>
+            <div class="tabs">
+                <button class="tab active" data-filter="all">Все</button>
+                <button class="tab" data-filter="museum">Музеи</button>
+                <button class="tab" data-filter="restaurant">Гастроточки</button>
+            </div>
+            <div class="places-list" id="placesList"></div>
+        </div>
+
+        <!-- Passport View -->
+        <div id="passportView" class="view">
+            <div class="passport-content">
+                <div class="passport-header">
+                    <div class="passport-avatar" id="passportAvatar">🧑</div>
+                    <h2 id="passportName">Путешественник</h2>
+                    <div class="user-level" id="passportLevel">Уровень 1 • 0/50 опыта</div>
+                    <div class="progress-bar" style="margin-top: 12px;">
+                        <div class="progress-fill" id="passportProgress" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div class="passport-stats">
+                    <div class="stat-card">
+                        <span class="stat-value" id="totalVisits">0</span>
+                        <span class="stat-label">Посещений</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-value" id="totalPlaces">16</span>
+                        <span class="stat-label">Всего мест</span>
+                    </div>
+                </div>
+                <div class="visits-section">
+                    <h3>Ваши штампы</h3>
+                    <div id="stampsList"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Achievements View -->
+        <div id="achievementsView" class="view">
+            <div class="achievements-content">
+                <h2 style="padding: var(--space-16) 0; font-size: var(--font-size-2xl);">Достижения</h2>
+                <div class="achievements-grid" id="achievementsList"></div>
+            </div>
+        </div>
+
+        <!-- Offers View -->
+        <div id="offersView" class="view">
+            <div class="offers-content">
+                <h2 style="padding: var(--space-16) 0; font-size: var(--font-size-2xl);">Скидки &amp; Предложения</h2>
+                <div id="offersList"></div>
+            </div>
+        </div>
+
+        <!-- Profile View -->
+        <div id="profileView" class="view">
+            <div class="profile-content">
+                <div class="profile-card">
+                    <div class="profile-avatar-large" id="profileAvatar">🧑</div>
+                    <div class="profile-name" id="profileName">Путешественник</div>
+                    <div class="user-level" id="profileLevel">Уровень 1</div>
+                </div>
+                <div class="stat-card" style="margin-bottom: 16px;">
+                    <div class="profile-stats-grid">
+                        <div>
+                            <span class="stat-value" id="profileVisits">0</span>
+                            <span class="stat-label">Посещений</span>
+                        </div>
+                        <div>
+                            <span class="stat-value" id="profileLevel2">1</span>
+                            <span class="stat-label">Уровень</span>
+                        </div>
+                        <div>
+                            <span class="stat-value" id="profileAchievements">0</span>
+                            <span class="stat-label">Достижений</span>
+                        </div>
+                    </div>
+                </div>
+                <button class="btn btn-danger" id="resetButton">Начать заново</button>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav" id="bottomNav" style="display: none;">
+            <button class="nav-item active" data-view="mapView">
+                <span class="nav-icon">🗺️</span>
+                <span class="nav-label">Карта</span>
+            </button>
+            <button class="nav-item" data-view="passportView">
+                <span class="nav-icon">📖</span>
+                <span class="nav-label">Паспорт</span>
+            </button>
+            <button class="nav-item" data-view="achievementsView">
+                <span class="nav-icon">🏆</span>
+                <span class="nav-label">Достижения</span>
+            </button>
+            <button class="nav-item" data-view="offersView">
+                <span class="nav-icon">🎁</span>
+                <span class="nav-label">Скидки</span>
+            </button>
+            <button class="nav-item" data-view="profileView">
+                <span class="nav-icon">👤</span>
+                <span class="nav-label">Профиль</span>
+            </button>
+        </div>
+
+        <!-- Modal -->
+        <div class="modal" id="placeModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div class="modal-icon" id="modalIcon">🏛️</div>
+                    <div class="modal-title">
+                        <h3 id="modalName">Место</h3>
+                        <div class="modal-address" id="modalAddress">Адрес</div>
+                    </div>
+                </div>
+                <div class="modal-description" id="modalDescription"></div>
+                <div class="modal-offer">
+                    <div class="modal-offer-title">🎁 Специальное предложение</div>
+                    <div id="modalOffer"></div>
+                </div>
+                <div class="modal-buttons">
+                    <button class="btn btn-secondary" id="modalClose" style="flex: 1;">Закрыть</button>
+                    <button class="btn" id="modalVisit" style="flex: 1;">Отметить посещение</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notification -->
+        <div class="notification" id="notification"></div>
+    </div>
+
+    <script src="./src/app.js"></script>
+</body>
+</html>
